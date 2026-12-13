@@ -1,18 +1,3 @@
-/*
- * Cozy English Village — 인터랙티브 프로토타입 원본 소스 (React + Tailwind CSS + lucide-react, 단일 파일)
- *
- * ▸ Tailwind 커스텀 색상 (tailwind.config.js 의 theme.extend.colors) — 이 값이 있어야 bg-cream, text-bark-700, bg-sage-600 등이 동작합니다.
- *   module.exports={content:['./app.jsx'],theme:{extend:{colors:{
- *   cream:'#FBF6EC',
- *   sand:{50:'#F7EFE0',100:'#F1E5CF',200:'#E6D7BE',300:'#D5C0A0'},
- *   sage:{100:'#EDF3EA',200:'#D7E6DA',300:'#B9D3C2',400:'#98BBA5',500:'#7FA48E',600:'#6A8E79',700:'#55705E'},
- *   bark:{400:'#9C8B7E',500:'#7D6C60',700:'#5E4E43',900:'#3F332B'},
- *   honey:'#F2CC72',clay:'#E8907F'}}}}
- *
- * ▸ 커스텀 CSS 클래스(card3d, btn3d, paper, squish, float, wave, pop, joy, hop, zoom-in, stamp …)와
- *   애니메이션 keyframes 는 아래 GLOBAL_CSS 문자열에 있고, <GlobalStyle /> 가 App 안에서 주입합니다.
- * ▸ 폰트: Google Fonts 'Nunito' + 'Jua'
- */
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 const P = ({ children }) => createPortal(children, document.getElementById('modal-root'));
@@ -26,6 +11,7 @@ import {
 } from 'lucide-react';
 
 const GLOBAL_CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@600;700;800;900&display=swap');
 :root{color-scheme:light}
 body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#EAF0DC,#B8CEA0);font-family:'Nunito','Jua',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .font-app{font-family:'Nunito','Jua',system-ui,sans-serif;font-synthesis-weight:none}
@@ -70,29 +56,12 @@ button{-webkit-tap-highlight-color:transparent}button:focus-visible,input:focus-
 @keyframes here{0%{transform:translate(-50%,50%) scale(.6);opacity:1}100%{transform:translate(-50%,50%) scale(1.6);opacity:0}}.here-ring{animation:here 1.8s ease-out infinite}
 .squish{transform-box:fill-box;transform-origin:50% 100%;animation:squish 2.8s ease-in-out infinite}@keyframes squish{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}}
 .steam{animation:rips 2s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.35}}.twinkle{animation:twinkle 2.4s ease-in-out infinite}
+@keyframes flutter{0%,100%{transform:translate(0,0) scaleX(1)}25%{transform:translate(-3px,-2px) scaleX(.6)}50%{transform:translate(-5px,1px) scaleX(1)}75%{transform:translate(-2px,-3px) scaleX(.6)}}.flutter{transform-box:fill-box;animation:flutter 1.6s ease-in-out infinite}
+@keyframes floats{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}.float-svg{animation:floats 2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 const GlobalStyle = () => <style>{GLOBAL_CSS}</style>;
-
-
-/* ---------------- Cats & Soup visual assets ----------------
-   Official artwork is loaded from the image CDN used by catsnsoup.com.
-   Replace these URLs with licensed/local copies before public or commercial deployment.
-*/
-const CATSOUP_ART = {
-  village: 'https://framerusercontent.com/images/BsTI9KVVWItflLneBdT4GhNL9Y.png?height=1780&width=2560',
-  forestStrip: 'https://framerusercontent.com/images/SlqWURW611wl7ePWyfZsCy8lE.png?height=921&width=1080',
-  cooking: 'https://framerusercontent.com/images/1M44Sj5M5hG7TnBEr9qhNePOJhw.png?height=958&width=1576',
-  kiki: 'https://framerusercontent.com/images/Zq6gCpIlUjo7C8djbXG4LKZ14E.png?height=904&width=990',
-  tree: 'https://framerusercontent.com/images/8yIUfFE7j70kMNTLU6rN5SVkbaY.png?height=532&width=434',
-  foliage: 'https://framerusercontent.com/images/YiNN7jLUuVAL51d2GoTilc6FG4.png?height=819&width=456',
-  avatars: {
-    me: 'https://framerusercontent.com/images/oQ4qKvuPxoFoqyo9Vz7cPea1JM.png?height=117&width=116',
-    mia: 'https://framerusercontent.com/images/O6mK2aHI8iOXLp4GOXmIC7yeybY.png?height=94&width=94',
-    leo: 'https://framerusercontent.com/images/BLdydhWZ8KrCwqrvcloRXciI.png?height=94&width=94',
-    npc: 'https://framerusercontent.com/images/MZhxf72NCQeTIeOuY68gA8PoWM.png?height=94&width=94',
-  },
-};
 
 /* ---------------- shared helpers ---------------- */
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -103,13 +72,20 @@ function useClock() {
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 15000); return () => clearInterval(t); }, []);
   return now;
 }
+/* phone (<=520px wide): fill the real screen; desktop: show inside a phone frame */
+function calcFit() {
+  const w = window.innerWidth, h = window.innerHeight;
+  if (w <= 520) { const s = w / 390; return { s, mobile: true, H: Math.max(560, h / s) }; }
+  return { s: Math.min(1, (h - 24) / 844, (w - 16) / 390), mobile: false, H: 844 };
+}
 function useFit() {
-  const [s, setS] = useState(1);
+  const [fit, setFit] = useState(calcFit);
   useEffect(() => {
-    const f = () => setS(Math.min(1, (window.innerHeight - 24) / 844, (window.innerWidth - 16) / 390));
-    f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f);
+    const f = () => setFit(calcFit());
+    window.addEventListener('resize', f); window.addEventListener('orientationchange', f);
+    return () => { window.removeEventListener('resize', f); window.removeEventListener('orientationchange', f); };
   }, []);
-  return s;
+  return fit;
 }
 
 function Wave({ n = 18, color = 'bg-sage-500', h = 'h-8', active = true }) {
@@ -191,7 +167,7 @@ const DECOR = [
 
 function MyRoom({ openInterview, coins, addCoins, toast, outfit, setOutfit }) {
   const [closet, setCloset] = useState(false);
-  const [owned, setOwned] = useState({ hamster: 1, bee: 1, sheep: 1, peach: 1 });
+  const [owned, setOwned] = useState({ sit: 1, moon: 1, butterfly: 1, box: 1 });
   const [chirp, setChirp] = useState(0);
   const wear = (o) => {
     if (owned[o.id]) { setOutfit(o.id); return; }
@@ -220,31 +196,40 @@ function MyRoom({ openInterview, coins, addCoins, toast, outfit, setOutfit }) {
         </div>
       </div>
 
-      {/* Cats & Soup-inspired forest scene */}
+      {/* Room scene */}
       <div className="relative mt-4 h-[330px] rounded-[28px] overflow-hidden shadow-[0_10px_30px_-12px_rgba(74,63,53,.35)]" style={{ background: wall.wall }}>
-        <img
-          src={CATSOUP_ART.village}
-          alt="고요한 숲속 고양이 마을"
-          className="absolute inset-0 w-full h-full object-cover"
-          style={{ objectPosition: '50% 48%', filter: night ? 'brightness(.58) saturate(.8)' : wall.id === 'peach' ? 'sepia(.13) saturate(1.12)' : wall.id === 'sage' ? 'hue-rotate(5deg) saturate(.92)' : 'saturate(.9)' }}
-        />
-        <div className="absolute inset-0" style={{ background: night ? 'linear-gradient(180deg,rgba(42,51,65,.18),rgba(30,38,43,.48))' : 'linear-gradient(180deg,rgba(238,244,218,.08),rgba(80,104,56,.18))' }} />
-        <div className="absolute left-0 right-0 bottom-0 h-[72px]" style={{ background: 'linear-gradient(180deg,rgba(138,164,91,0),rgba(103,132,67,.5))' }} />
-        {items.plant && <img src={CATSOUP_ART.tree} alt="" className="absolute left-[-22px] bottom-[14px] w-[138px] opacity-95 pointer-events-none" />}
-        {items.bear && <img src={CATSOUP_ART.foliage} alt="" className="absolute right-[-42px] bottom-[7px] w-[150px] opacity-90 pointer-events-none" />}
-        {items.rug && <div className="absolute left-[70px] bottom-[7px] w-[175px] h-[32px] rounded-[50%] border-2 border-[#7B654E]/70" style={{ background: 'radial-gradient(closest-side,#EADCB6 55%,#C9B98F 56% 75%,#A8B67C 76%)' }} />}
-        {items.lamp && <span className="absolute left-[12px] bottom-[46px] opacity-90"><PropLamp s={72} on /></span>}
-        {items.cat && <span className="absolute right-[18px] bottom-[52px]"><PropCushion s={48} /></span>}
-        {items.frame && <span className="absolute right-[28px] top-[88px] rotate-[-5deg]"><PropMug s={31} /></span>}
-
-        <button onClick={() => setChirp((n) => n + 1)} className="absolute left-[76px] bottom-[4px] z-[3]" aria-label="키키와 대화하기">
-          {chirp > 0 && <span key={chirp} className="absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-white px-2.5 py-1 text-[11px] font-bold text-bark-700 shadow-[0_2px_0_#E8DCC6] pop">{['Hi! Ready to study?', "Let's explore the forest!", 'One more word… please?'][chirp % 3]}</span>}
+        {/* window */}
+        <div className="absolute left-5 top-5 w-[112px] h-[96px] rounded-2xl border-[4px] border-[#FFFDF8] outline outline-[2.5px] outline-[#6D584B] overflow-hidden"
+          style={{ background: night ? 'linear-gradient(180deg,#1E2638,#3A4766)' : 'linear-gradient(180deg,#BFDDEB,#EAF3E8)' }}>
+          <div className="absolute inset-y-0 left-1/2 w-[4px] -ml-[2px] bg-white/90" />
+          <div className="absolute inset-x-0 top-1/2 h-[4px] -mt-[2px] bg-white/90" />
+          {night ? <div className="absolute right-3 top-2 w-6 h-6 rounded-full bg-[#F6E7B4] shadow-[0_0_14px_#F6E7B4]" />
+            : <div className="absolute right-3 top-2 w-7 h-7 rounded-full bg-[#F6D27A] shadow-[0_0_18px_#F6D27A]" />}
+          <div className="absolute left-2 bottom-3 w-12 h-4 rounded-full bg-white/80 float" />
+        </div>
+        <div className="absolute left-[150px] top-8 w-14 h-11 rounded-md bg-white p-1 border-[2px] border-[#6D584B]"><div className="w-full h-full rounded-sm" style={{ background: 'linear-gradient(180deg,#CFE2EE 50%,#B9D8A6 50%)' }} /></div>
+        {/* shelf */}
+        <div className="absolute right-4 top-[72px] w-[104px]">
+          <div className="flex items-end gap-1 pl-2 h-10">
+            <div className="w-3 h-9 rounded-sm bg-[#F6C6CF] border-2 border-[#6D584B]" /><div className="w-3 h-8 rounded-sm bg-[#CBE3B9] border-2 border-[#6D584B]" /><div className="w-3 h-10 rounded-sm bg-[#F8E3A3] border-2 border-[#6D584B]" />
+            {items.bear && <span className="ml-1 -mb-0.5"><PropBooks s={30} /></span>}
+          </div>
+          <div className="h-2.5 rounded-full bg-[#D9BC94] border-2 border-[#6D584B]" />
+        </div>
+        {/* floor */}
+        <div className="absolute inset-x-0 bottom-0 h-[34%]" style={{ background: 'repeating-linear-gradient(90deg,#D9BC94 0 46px,#D2B48A 46px 48px)' }} />
+        {items.rug && <PropRug />}
+        {items.plant && <span className="absolute right-[10px] bottom-[92px]"><PropPlant s={58} /></span>}
+        {items.cat && <span className="absolute right-4 bottom-[10px] z-[1]"><PropCushion s={58} /></span>}
+        {items.lamp && <span className="absolute left-3 bottom-[40px]"><PropLamp s={96} on={!night || true} /></span>}
+        <button onClick={() => setChirp((n) => n + 1)} className="absolute left-1/2 -translate-x-1/2 bottom-[4px] z-[2]" aria-label="내 캐릭터">
+          {chirp > 0 && <span key={chirp} className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-white px-2.5 py-1 text-[11px] font-bold text-bark-700 shadow-[0_2px_0_#E8DCC6] pop">{['Mrrp! Ready to study?', "Let's explore the forest!", 'One more word… please?'][chirp % 3]}</span>}
           {chirp > 0 && <Joy key={'j' + chirp} className="left-1/2 top-2" />}
-          <Cat who="me" size={112} />
+          <Cat who="me" size={78} />
         </button>
 
-        {/* laptop study station */}
-        <div className="absolute right-4 bottom-[42px] w-[154px] z-[2]">
+        {/* desk + laptop */}
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-[54px] w-[200px]">
           <button onClick={openInterview} className="group relative mx-auto block w-[118px]" aria-label="해외 기업 화상 면접 시작">
             <span className="absolute -top-11 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-bark-700 text-cream text-[11px] font-bold px-3 py-1.5 shadow-lg bob">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#7EE08A] mr-1.5 align-middle ping-dot" />화상 면접 시작
@@ -258,16 +243,16 @@ function MyRoom({ openInterview, coins, addCoins, toast, outfit, setOutfit }) {
             <div className="h-[8px] -mx-2 rounded-b-lg bg-[#C9B6A3] border-[2.5px] border-t-0 border-[#6D584B]" />
           </button>
           <div className="h-3.5 rounded-md bg-[#E3C79F] border-[2.5px] border-[#6D584B] mt-0.5" />
-          <div className="flex justify-between px-4"><div className="w-3 h-[31px] bg-[#D9B88C] border-x-[2.5px] border-b-[2.5px] border-[#6D584B] rounded-b" /><div className="w-3 h-[31px] bg-[#D9B88C] border-x-[2.5px] border-b-[2.5px] border-[#6D584B] rounded-b" /></div>
+          <div className="flex justify-between px-4"><div className="w-3 h-[38px] bg-[#D9B88C] border-x-[2.5px] border-b-[2.5px] border-[#6D584B] rounded-b" /><div className="w-3 h-[38px] bg-[#D9B88C] border-x-[2.5px] border-b-[2.5px] border-[#6D584B] rounded-b" /></div>
+          {items.frame && <span className="absolute left-0 top-[49px]"><PropMug s={30} /></span>}
         </div>
 
-        <div className="absolute right-3 top-3 flex flex-col items-end gap-2 z-[5]">
-          <button onClick={() => setCloset(true)} className="flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur pl-1 pr-3 py-1 text-[12px] font-extrabold text-bark-700 shadow-[0_3px_0_rgba(107,91,80,.18)] active:translate-y-0.5"><Avatar id="me" size={26} />캐릭터 옷장</button>
-          <button onClick={() => setDeco(true)} className="flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur px-3 py-2 text-[12px] font-extrabold text-bark-700 shadow">
-            <Palette size={15} className="text-sage-600" />숲 꾸미기
-          </button>
+        <div className="absolute right-3 top-3 flex flex-col items-end gap-2">
+        <button onClick={() => setCloset(true)} className="flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur pl-1 pr-3 py-1 text-[12px] font-extrabold text-bark-700 shadow-[0_3px_0_rgba(107,91,80,.18)] active:translate-y-0.5"><Avatar id="me" size={26} />캐릭터 옷장</button>
+        <button onClick={() => setDeco(true)} className="flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur px-3 py-2 text-[12px] font-extrabold text-bark-700 shadow">
+          <Palette size={15} className="text-sage-600" />숲 꾸미기
+        </button>
         </div>
-        {items.frame && <span className="absolute left-[176px] top-[22px] rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-black tracking-wide text-[#657D4E] shadow-sm">STAR CAT FOREST</span>}
       </div>
 
       {/* quick stats */}
@@ -289,7 +274,7 @@ function MyRoom({ openInterview, coins, addCoins, toast, outfit, setOutfit }) {
       <Sheet open={closet} onClose={() => setCloset(false)}>
         <div className="px-5 pb-7 pt-2 overflow-y-auto">
           <h3 className="text-[18px] font-extrabold text-bark-700">옷장</h3>
-          <p className="text-[12.5px] text-bark-400 mt-0.5">오늘은 어떤 별고양이의 모습으로 마을을 누벼 볼까요? 학습과 탐험을 함께해요.</p>
+          <p className="text-[12.5px] text-bark-400 mt-0.5">오늘은 어떤 별고양이의 모습으로 마을을 누벼 볼까요? 마을·면접·낚시 어디서나 바뀐 모습으로 나와요.</p>
           <div className="mt-3 rounded-[22px] bg-[#F3EBDC] grid place-items-center py-4"><Cat who="me" size={96} /></div>
           <div className="grid grid-cols-4 gap-2 mt-3">
             {OUTFITS.map((o) => {
@@ -392,7 +377,7 @@ function InterviewModal({ onClose, onDone, setDark }) {
   return (
     <div className="absolute inset-0 z-50 bg-[#1C1A18] text-white flex flex-col fade-in">
       {/* top bar */}
-      <div className="pt-12 px-4 pb-3 flex items-center justify-between">
+      <div className="pt-[calc(var(--top)+2px)] px-4 pb-3 flex items-center justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-white/60"><Shield size={12} />종단간 암호화 · Northwind Labs</div>
           <div className="text-[14.5px] font-extrabold truncate">Product Designer · 1차 화상 면접</div>
@@ -539,7 +524,7 @@ function InterviewSummary({ answered, dur, onClose, onRetry }) {
   const score = 78, C = 2 * Math.PI * 34;
   return (
     <div className="absolute inset-0 z-50 bg-cream flex flex-col fade-in">
-      <div className="pt-12 px-5 pb-3 flex items-center justify-between">
+      <div className="pt-[calc(var(--top)+2px)] px-5 pb-3 flex items-center justify-between">
         <button onClick={onClose} className="w-10 h-10 rounded-full bg-white grid place-items-center card3d"><ChevronLeft size={20} className="text-bark-700" /></button>
         <span className="text-[15px] font-extrabold text-bark-700">면접 리포트</span><span className="w-10" />
       </div>
@@ -625,160 +610,96 @@ const RESIDENTS = {
 /* ---------- original cottagecore critters (custom SVG) ---------- */
 /* ---------- storybook cats (custom SVG) ---------- */
 /* ---------- original mochi residents (custom SVG) ---------- */
-const OL = { stroke: '#6D584B', strokeWidth: 2.8, strokeLinecap: 'round', strokeLinejoin: 'round' };
+/* ---------- little black cats (custom SVG) ---------- */
+const OL = { stroke: '#1F1B1A', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' };
 const TH = { stroke: '#6D584B', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' };
-const INK = '#5E4A3E';
+const INK = '#1F1B1A';
 const BLUSH = '#F6BFC0';
-const MOCHI = 'M50 22 C 74 22, 87 42, 88.5 63 C 90 81, 76 90, 50 90 C 24 90, 10 81, 11.5 63 C 13 42, 26 22, 50 22 Z';
-const OutfitCtx = React.createContext('hamster');
+const CATBODY = 'M30 40 L27.5 21 Q28 18 31 20 L41 31 C 46 29.5, 54 29.5, 59 31 L69 20 Q72 18 72.5 21 L70 40 C 78 50, 82.5 66, 80.5 78 C 78.5 88.5, 66 90.5, 50 90.5 C 34 90.5, 21.5 88.5, 19.5 78 C 17.5 66, 22 50, 30 40 Z';
+const OutfitCtx = React.createContext('sit');
 const OUTFITS = [
-  { id: 'hamster', name: '햄찌떡', note: '기본' },
-  { id: 'bee', name: '꿀벌떡', note: '보유' },
-  { id: 'sheep', name: '양털떡', note: '보유' },
-  { id: 'peach', name: '복숭아떡', note: '보유' },
+  { id: 'sit', name: '기본 냥', note: '기본' },
+  { id: 'moon', name: '달밤 냥', note: '보유' },
+  { id: 'butterfly', name: '나비 냥', note: '보유' },
+  { id: 'box', name: '상자 냥', note: '보유' },
 ];
-
-function MFace({ y = 58, beak, stern, glasses, big }) {
-  const ex = big ? 9 : 8;
+function Eyes({ look = 1, stern }) {
+  if (stern) return (<g>
+    <path d="M34.5 53 a5.5 4 0 0 0 11 0 Z" fill="#fff" /><path d="M52.5 53 a5.5 4 0 0 0 11 0 Z" fill="#fff" />
+    <circle cx="40.5" cy="54.6" r="1.9" fill={INK} /><circle cx="58.5" cy="54.6" r="1.9" fill={INK} />
+  </g>);
   return (<g>
-    <ellipse cx={50 - ex - 7} cy={y + 4} rx="5" ry="3.2" fill={BLUSH} opacity=".75" />
-    <ellipse cx={50 + ex + 7} cy={y + 4} rx="5" ry="3.2" fill={BLUSH} opacity=".75" />
-    {stern ? <><path d={`M${50 - ex - 2.5} ${y} h5 M${50 + ex - 2.5} ${y} h5`} stroke={INK} strokeWidth="2.2" strokeLinecap="round" /></>
-      : <><circle cx={50 - ex} cy={y} r="2" fill={INK} /><circle cx={50 + ex} cy={y} r="2" fill={INK} /></>}
-    {beak ? <path d={`M47.5 ${y + 1} L52.5 ${y + 1} L50 ${y + 4.2} Z`} fill="#F2C46D" {...TH} strokeWidth="1.5" />
-      : <path d={`M48 ${y + 1.6} q2 2.4 4 0`} fill="none" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />}
-    {glasses && <g fill="#fff" fillOpacity=".3" stroke="#6D584B" strokeWidth="1.7"><path d={`M${50 - ex - 5.5} ${y + 1.5} a5.5 4.5 0 0 0 11 0Z`} /><path d={`M${50 + ex - 5.5} ${y + 1.5} a5.5 4.5 0 0 0 11 0Z`} /><path d={`M${50 - ex + 5.5} ${y + 1.5} h${2 * ex - 11}`} fill="none" /></g>}
+    <ellipse cx="40" cy="53" rx="5.4" ry="6.4" fill="#fff" /><ellipse cx="58" cy="53" rx="5.4" ry="6.4" fill="#fff" />
+    <circle cx={40 + look * 1.4} cy="52" r="2.4" fill={INK} /><circle cx={58 + look * 1.4} cy="52" r="2.4" fill={INK} />
   </g>);
 }
-const Nubs = ({ f }) => (<g><path d="M14 66 q-5 2 -4 7" fill="none" {...TH} /><path d="M86 66 q5 2 4 7" fill="none" {...TH} /></g>);
+const Whiskers = () => (<path d="M74 58 L90 55.5 M74.5 62 L90 63 M26 58 L10 55.5 M25.5 62 L10 63" stroke={INK} strokeWidth="1.3" strokeLinecap="round" />);
+const Tail = () => (<path d="M76 84 C 92 83, 96 66, 87 61" fill="none" stroke={INK} strokeWidth="7.5" strokeLinecap="round" />);
+const BaseCat = ({ look, stern }) => (<g><Tail /><path d={CATBODY} fill={INK} /><Whiskers /><Eyes look={look} stern={stern} /></g>);
 
 function MochiArt({ who, kind, mood }) {
   if (who === 'mia') return (<g className="squish">
-    <path d="M80 78 C 98 76, 100 50, 86 42 C 78 38, 72 46, 78 52 C 84 58, 80 66, 76 70 Z" fill="#E2C29C" {...OL} />
-    <path d="M84 47 C 90 50, 92 60, 87 68" fill="none" stroke="#F1DDC2" strokeWidth="3" strokeLinecap="round" />
-    <path d="M27 33 C 22 22, 30 15, 38 24" fill="#EBD3B3" {...OL} /><path d="M62 24 C 70 15, 78 22, 73 33" fill="#EBD3B3" {...OL} />
-    <path d={MOCHI} fill="#EBD3B3" {...OL} />
-    <path d="M30 74 Q50 68 70 74 L 72 86 Q50 92 28 86 Z" fill="#B9D3C2" {...TH} />
-    <path d="M45 77 h10" stroke="#6D584B" strokeWidth="1.6" strokeLinecap="round" />
-    <ellipse cx="50" cy="63" rx="15" ry="11" fill="#F8EBDA" />
-    <MFace y={57} />
-    <g transform="rotate(-14 36 30)"><path d="M24 31 C 24 22, 46 20, 48 29 Z" fill="#9C7A5F" {...TH} /><circle cx="36" cy="21" r="2.4" fill="#9C7A5F" {...TH} strokeWidth="1.5" /></g>
-    <ellipse cx="66" cy="34" rx="3.6" ry="2.6" fill="#8E6A4F" {...TH} strokeWidth="1.4" transform="rotate(-25 66 34)" />
-    <Nubs />
+    <BaseCat look={-1} />
+    <circle cx="43" cy="18" r="6.5" fill="#fff" {...OL} /><circle cx="51" cy="14" r="8" fill="#fff" {...OL} /><circle cx="59" cy="18" r="6.5" fill="#fff" {...OL} />
+    <rect x="40" y="19" width="21" height="9" rx="3" fill="#fff" {...OL} />
+    <path d="M38 72 h24 v12 q0 4 -4 4 h-16 q-4 0 -4 -4 Z" fill="#fff" {...OL} />
+    <path d="M45 77 h10" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
   </g>);
   if (who === 'leo') return (<g className="squish">
-    <circle cx="35" cy="28" r="9.5" fill="#CFE6C2" {...OL} /><circle cx="65" cy="28" r="9.5" fill="#CFE6C2" {...OL} />
-    <path d={MOCHI} fill="#CFE6C2" {...OL} />
-    <circle cx="35" cy="28" r="4.6" fill="#fff" /><circle cx="65" cy="28" r="4.6" fill="#fff" />
-    <circle cx="35.5" cy="28.6" r="2" fill={INK} /><circle cx="65.5" cy="28.6" r="2" fill={INK} />
-    <path d="M28 70 Q50 82 72 70 L 69 77 Q50 88 31 77 Z" fill="#A9C7E3" {...TH} />
-    <path d="M60 76 l6 9 l-9 -2 Z" fill="#A9C7E3" {...TH} strokeWidth="1.6" />
-    {[[30, 46], [70, 47], [26, 56]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.6" fill="#B2D3A2" />)}
-    <MFace y={56} big />
-    <path d="M44 58 q6 5 12 0" fill="none" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
-    <Nubs />
+    <BaseCat look={1} />
+    <g className="float-svg"><path d="M84 40 C 88 33, 97 33, 99 40 C 97 47, 88 47, 84 40 Z" fill="#fff" {...OL} /><path d="M84 40 L79 35.5 L79 44.5 Z" fill="#fff" {...OL} /><circle cx="94" cy="39" r="1.2" fill={INK} /></g>
+    <path d="M30 31 C 32 20, 68 20, 70 31 Q50 27 30 31 Z" fill="#fff" {...OL} />
+    <path d="M24 32 Q50 25 76 32 Q50 36 24 32 Z" fill="#fff" {...OL} />
   </g>);
   if (who === 'npc') return (<g className="squish">
-    <path d="M14 58 L 9 50 L 18 47 L 15 37 L 25 37 L 25 27 L 35 30 L 38 20 L 46 26 L 51 17 L 57 25 L 64 19 L 67 29 L 76 26 L 76 36 L 86 38 L 82 47 L 91 51 L 86 58 Z" fill="#C9B6A3" {...OL} />
-    <path d={MOCHI} fill="#C9B6A3" {...OL} />
-    <path d="M22 62 C 22 44, 34 38, 50 38 C 66 38, 78 44, 78 62 C 78 78, 66 86, 50 86 C 34 86, 22 78, 22 62 Z" fill="#F7EBDB" />
-    <path d="M30 36 l3 4 M42 31 l1 4 M58 31 l-1 4 M70 36 l-3 4" stroke="#A8927D" strokeWidth="1.6" strokeLinecap="round" />
-    <MFace y={56} stern={mood === 'stern'} glasses />
-    <ellipse cx="50" cy="51" rx="2.6" ry="2" fill={INK} />
-    <path d="M41 76 L50 73 L59 76 L50 79 Z" fill="#fff" {...TH} strokeWidth="1.5" />
-    <path d="M48 77 h4 l1.4 2.4 -3.4 8 -3.4 -8 Z" fill="#7F9CC0" {...TH} strokeWidth="1.5" />
-    <Nubs />
+    <BaseCat look={0} stern={mood === 'stern'} />
+    <g fill="none" stroke="#fff" strokeWidth="1.8"><circle cx="40" cy="53" r="8" /><circle cx="58" cy="53" r="8" /><path d="M48 52 q1 -1.6 2 0" /></g>
+    <path d="M50 74 L40 68 L40 80 Z M50 74 L60 68 L60 80 Z" fill="#fff" {...OL} strokeWidth="1.8" />
+    <circle cx="50" cy="74" r="2.6" fill="#fff" {...OL} strokeWidth="1.6" />
   </g>);
-  /* 나 — four switchable mochi */
-  if (kind === 'bee') return (<g className="squish">
-    <ellipse cx="22" cy="40" rx="10" ry="7" fill="#fff" fillOpacity=".85" {...TH} transform="rotate(-30 22 40)" />
-    <ellipse cx="78" cy="40" rx="10" ry="7" fill="#fff" fillOpacity=".85" {...TH} transform="rotate(30 78 40)" />
-    <path d="M42 24 C 40 16, 36 13, 32 12" fill="none" {...TH} /><circle cx="31" cy="12" r="2.8" fill="#6D584B" />
-    <path d="M58 24 C 60 16, 64 13, 68 12" fill="none" {...TH} /><circle cx="69" cy="12" r="2.8" fill="#6D584B" />
-    <path d={MOCHI} fill="#FBE7A1" {...OL} />
-    <defs><clipPath id="mochiClip"><path d={MOCHI} /></clipPath></defs>
-    <g clipPath="url(#mochiClip)"><path d="M0 69 Q50 78 100 69 V77 Q50 86 0 77 Z" fill="#D8B88C" /><path d="M0 83 Q50 92 100 83 V100 H0 Z" fill="#D8B88C" /></g>
-    <path d={MOCHI} fill="none" {...OL} />
-    <MFace y={56} />
-    <Nubs />
+  /* 나 — four black-cat moods */
+  if (kind === 'moon') return (<g className="squish">
+    <BaseCat look={-1} />
+    <path d="M27 6 a8 8 0 1 0 8 12 a6.5 6.5 0 1 1 -8 -12 Z" fill={INK} className="twinkle" />
+    <path d="M42 6 l1.2 2.8 l2.8 1.2 l-2.8 1.2 l-1.2 2.8 l-1.2 -2.8 l-2.8 -1.2 l2.8 -1.2 Z" fill={INK} className="twinkle" style={{ animationDelay: '-1s' }} />
   </g>);
-  if (kind === 'sheep') return (<g className="squish">
-    <ellipse cx="13" cy="54" rx="8" ry="4.5" fill="#E9DDD6" {...TH} transform="rotate(-18 13 54)" />
-    <ellipse cx="87" cy="54" rx="8" ry="4.5" fill="#E9DDD6" {...TH} transform="rotate(18 87 54)" />
-    <path d={MOCHI} fill="#ECE5F4" {...OL} />
-    {[[30, 30, 8], [40, 24, 9], [52, 22, 9], [63, 25, 8.5], [72, 32, 7.5], [24, 40, 6.5], [77, 42, 6]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="#F6F2FA" {...TH} />)}
-    <path d="M26 44 C 30 36, 70 36, 75 45" fill="#F6F2FA" />
-    <MFace y={58} />
-    <Nubs />
+  if (kind === 'butterfly') return (<g className="squish">
+    <BaseCat look={1} />
+    <g className="flutter" style={{ transformOrigin: '66px 10px' }}>
+      <path d="M66 10 C 60 2, 54 6, 58 11 C 54 15, 60 19, 66 12 C 72 19, 78 15, 74 11 C 78 6, 72 2, 66 10 Z" fill={INK} />
+      <path d="M66 9 l-2 -4 M66 9 l2 -4" stroke={INK} strokeWidth="1.2" strokeLinecap="round" />
+    </g>
   </g>);
-  if (kind === 'peach') return (<g className="squish">
-    <path d="M50 22 C 50 14, 56 9, 63 9 C 62 16, 57 20, 50 22 Z" fill="#B9D8A6" {...TH} />
-    <path d="M50 24 C 44 15, 35 14, 31 17 C 34 23, 43 25, 50 24 Z" fill="#CBE3B9" {...TH} />
-    <path d="M50 24 C 76 22, 88 42, 88.5 63 C 90 81, 76 90, 50 90 C 24 90, 10 81, 11.5 63 C 13 42, 24 22, 50 24 Z" fill="#FBD9CF" {...OL} />
-    <path d="M50 26 C 44 34, 44 42, 47 48" fill="none" stroke="#EDB7A8" strokeWidth="2.2" strokeLinecap="round" />
-    <ellipse cx="68" cy="40" rx="7" ry="4" fill="#fff" opacity=".45" transform="rotate(-30 68 40)" />
-    <MFace y={60} />
-    <Nubs />
+  if (kind === 'box') return (<g className="squish">
+    <BaseCat look={1} />
+    <path d="M14 66 H86 V94 H14 Z" fill="#fff" {...OL} />
+    <path d="M14 66 L6 78 M86 66 L94 78 M14 66 L28 74 M86 66 L72 74" fill="none" {...OL} />
+    <path d="M50 66 V94" stroke={INK} strokeWidth="1.4" strokeDasharray="3 3" />
   </g>);
-  /* hamster (default) */
-  return (<g className="squish">
-    <circle cx="29" cy="30" r="7" fill="#F5CDAE" {...OL} /><circle cx="71" cy="30" r="7" fill="#F5CDAE" {...OL} />
-    <circle cx="29" cy="30" r="3" fill={BLUSH} /><circle cx="71" cy="30" r="3" fill={BLUSH} />
-    <path d={MOCHI} fill="#FFFDF8" {...OL} />
-    <path d="M28 30 C 36 24, 64 24, 72 30 C 66 42, 58 44, 50 44 C 42 44, 34 42, 28 30 Z" fill="#F5CDAE" />
-    <path d={MOCHI} fill="none" {...OL} />
-    <MFace y={58} />
-    <path d="M48.6 61.6 h2.8 v2.2 h-2.8 Z" fill="#fff" stroke="#6D584B" strokeWidth="1" />
-    <Nubs />
-  </g>);
+  return (<g className="squish"><BaseCat look={1} /></g>);
 }
 
-const VB = { full: '0 4 100 96', bust: '4 6 92 92', face: '10 12 80 80' };
+const VB = { full: '0 4 100 96', bust: '4 6 92 92', face: '12 14 76 76' };
 function Cat({ who = 'me', outfit, mood, view = 'full', size = 100, className = '', style }) {
   const ctx = React.useContext(OutfitCtx);
-  const usePortrait = view !== 'full' || who !== 'me';
-  const src = usePortrait
-    ? (CATSOUP_ART.avatars[who] || CATSOUP_ART.avatars.me)
-    : CATSOUP_ART.kiki;
-
-  if (usePortrait) {
-    return (
-      <img
-        src={src}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        className={`inline-block shrink-0 object-contain ${className}`}
-        style={{ width: size, height: size, ...style }}
-      />
-    );
-  }
-
-  const h = size * 0.96;
+  const h = view === 'full' ? size * 0.96 : size;
   return (
-    <span className={`relative inline-block shrink-0 ${className}`} style={{ width: size, height: h, ...style }} aria-hidden="true">
-      <img
-        src={CATSOUP_ART.kiki}
-        alt=""
-        loading="lazy"
-        className="absolute max-w-none object-contain"
-        style={{ width: size * 2.2, height: 'auto', left: '50%', top: '32%', transform: 'translate(-50%,-50%)' }}
-      />
-      {((outfit || ctx) === 'bee') && <span className="absolute -top-1 right-0 text-[18px] drop-shadow">🐝</span>}
-      {((outfit || ctx) === 'sheep') && <span className="absolute -top-1 right-0 text-[18px] drop-shadow">☁️</span>}
-      {((outfit || ctx) === 'peach') && <span className="absolute -top-1 right-0 text-[18px] drop-shadow">🍑</span>}
-    </span>
+    <svg width={size} height={h} viewBox={VB[view]} className={`${view === 'full' ? 'overflow-visible' : 'overflow-hidden'} ${className}`} style={style} aria-hidden="true">
+      {view === 'full' && <ellipse cx="50" cy="92" rx="32" ry="4" fill="rgba(31,27,26,0.14)" />}
+      <MochiArt who={who} kind={outfit || ctx} mood={mood} />
+    </svg>
   );
 }
 const Critter = ({ who, view, size, className, style }) => <Cat who={who} view={view} size={size} className={className} style={style} />;
-const AV_BG = { me: '#FFF4E3', mia: '#F6E9DA', leo: '#E9F2E2', npc: '#EAE6F1' };
+const AV_BG = { me: '#FBF4E2', mia: '#F6E9DA', leo: '#E3EEE0', npc: '#ECE7F2' };
 function Avatar({ id, size = 40 }) {
   return (
-    <span className="relative inline-block rounded-full overflow-hidden shrink-0" style={{ width: size, height: size, background: AV_BG[id] || '#FFF4E3' }}>
+    <span className="relative inline-block rounded-full overflow-hidden shrink-0" style={{ width: size, height: size, background: AV_BG[id] || '#FBF4E2' }}>
       <Cat who={id} view="face" size={size} className="absolute inset-0" />
     </span>
   );
 }
+
 function Acorn({ size = 28, className = '', style }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" className={className} style={style} aria-hidden="true">
@@ -980,19 +901,40 @@ function VillageMap({ onPlace, onResident }) {
   const greet = (id, then) => { if (say) return; setSay(id); setTimeout(() => { setSay(null); then(); }, 750); };
   return (
     <div className="absolute inset-0 overflow-hidden paper" style={{ backgroundColor: '#F5E6C8' }}>
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,#D9E5C5 0%,#A9C17F 48%,#8DA96B 100%)' }}>
-        <img
-          src={CATSOUP_ART.village}
-          alt="고양이와 스프의 숲속 마을 배경"
-          className="absolute inset-0 w-full h-full object-cover"
-          style={{ objectPosition: '50% 49%', filter: 'saturate(.9) brightness(1.02)' }}
-        />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(225,239,207,.20),rgba(133,166,93,.12) 48%,rgba(91,123,65,.25))' }} />
-        <img src={CATSOUP_ART.forestStrip} alt="" className="absolute top-[-18px] left-0 w-full h-[180px] object-cover object-top opacity-85 pointer-events-none" />
-        <img src={CATSOUP_ART.tree} alt="" className="absolute left-[-42px] bottom-[84px] w-[150px] opacity-90 pointer-events-none" />
-        <img src={CATSOUP_ART.foliage} alt="" className="absolute right-[-66px] bottom-[78px] w-[165px] opacity-90 pointer-events-none" />
-        <div className="absolute left-0 right-0 bottom-0 h-[108px]" style={{ background: 'linear-gradient(180deg,rgba(137,164,90,0),rgba(111,143,70,.38))' }} />
-      </div>
+      <svg className="absolute inset-0 overflow-visible" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+        <defs>
+          <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#B88E57" strokeOpacity=".14" strokeWidth="1" /></pattern>
+          <pattern id="wv" width="30" height="18" patternUnits="userSpaceOnUse"><path d="M3 11 Q8.5 5 14 11" stroke="#fff" strokeOpacity=".6" fill="none" strokeWidth="1.8" strokeLinecap="round" /><path d="M18 3 Q22 -1 26 3" stroke="#fff" strokeOpacity=".4" fill="none" strokeWidth="1.5" strokeLinecap="round" /></pattern>
+        </defs>
+        {/* soft grass meadows */}
+        <path d="M-10 120 C 60 90, 120 140, 150 200 C 170 250, 120 330, 40 340 C 0 345, -10 300, -10 260Z" fill="#E6E2B0" opacity=".8" />
+        <path d="M250 150 C 300 120, 380 140, 380 200 L 380 330 C 330 350, 270 320, 258 270 C 248 220, 240 180, 250 150Z" fill="#E6E2B0" opacity=".8" />
+        <path d="M10 420 C 60 390, 170 410, 175 470 C 180 540, 90 560, 30 540 C -10 525, -10 450, 10 420Z" fill="#E6E2B0" opacity=".7" />
+        <rect width="440" height="1400" fill="url(#grid)" />
+        {/* sea */}
+        <path d="M-10 652 C 50 630, 110 668, 180 646 S 300 628, 380 650 L 430 655 L 430 1400 L -10 1400Z" fill="#F0D9AE" transform="translate(0 -8)" />
+        <path d="M-10 652 C 50 630, 110 668, 180 646 S 300 628, 380 650 L 430 655 L 430 1400 L -10 1400Z" fill="#A8D2CE" />
+        <path d="M-10 652 C 50 630, 110 668, 180 646 S 300 628, 380 650 L 430 655 L 430 1400 L -10 1400Z" fill="url(#wv)" />
+        <path d="M-10 652 C 50 630, 110 668, 180 646 S 300 628, 380 650 L 430 655" fill="none" stroke="#fff" strokeWidth="3" strokeOpacity=".75" strokeDasharray="14 10" className="shore" />
+        {/* river */}
+        <path id="riv" d="M215 -20 C 245 110, 150 230, 190 330 S 262 470, 222 590 L 208 690" fill="none" stroke="#EBD2A2" strokeWidth="70" strokeLinecap="round" />
+        <path d="M215 -20 C 245 110, 150 230, 190 330 S 262 470, 222 590 L 208 690" fill="none" stroke="#A8D2CE" strokeWidth="54" strokeLinecap="round" />
+        <path d="M215 -20 C 245 110, 150 230, 190 330 S 262 470, 222 590 L 208 690" fill="none" stroke="url(#wv)" strokeWidth="54" strokeLinecap="round" />
+        <path d="M215 -20 C 245 110, 150 230, 190 330 S 262 470, 222 590" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="2.5" strokeDasharray="10 22" className="flow" />
+        {/* paths */}
+        {['M92 305 C 40 370, 160 400, 96 500', 'M305 250 C 250 300, 160 280, 92 305', 'M96 500 C 160 560, 240 545, 302 506', 'M302 506 C 330 420, 330 330, 305 250'].map((d) => (
+          <g key={d}><path d={d} fill="none" stroke="#E4C894" strokeWidth="20" strokeLinecap="round" /><path d={d} fill="none" stroke="#FFF3DC" strokeWidth="14" strokeLinecap="round" /><path d={d} fill="none" stroke="#E4C894" strokeWidth="2" strokeDasharray="2 9" strokeLinecap="round" /></g>
+        ))}
+        <Bridge x={192} y={276} r={-8} />
+        <Bridge x={240} y={534} r={-6} />
+        {/* decorations */}
+        {[[26, 150, .9], [60, 128, .75], [140, 120, .8], [330, 120, .85], [352, 160, .7], [24, 395, .8], [345, 380, .9], [150, 590, .8], [30, 610, .7], [345, 600, .75], [118, 368, .6]].map(([x, y, s], i) => <Conifer key={i} x={x} y={y} s={s} />)}
+        {[[170, 160], [24, 470], [338, 420], [280, 600]].map(([x, y], i) => <Bush key={i} x={x} y={y} />)}
+        {[[60, 350, '#FF8FA3'], [72, 362, '#F5DC8C'], [160, 455, '#FF8FA3'], [270, 330, '#FFB86B'], [282, 342, '#FF8FA3'], [118, 600, '#F5DC8C'], [330, 470, '#FF8FA3'], [140, 340, '#FFB86B']].map(([x, y, c], i) => <Flower key={i} x={x} y={y} c={c} />)}
+        {/* sea critters */}
+        <g transform="translate(70 700)" className="bob-svg"><ellipse cx="0" cy="4" rx="13" ry="4" fill="#fff" opacity=".5" /><ellipse cx="0" cy="0" rx="11" ry="7" fill="#fff" /><circle cx="8" cy="-6" r="5.5" fill="#fff" /><path d="M13 -6 L17 -5 L13 -4Z" fill="#FFB347" /><circle cx="9.5" cy="-7" r="1" fill="#3A2A1F" /></g>
+        <g transform="translate(300 705)"><path d="M-18 0 H18 L12 8 H-12Z" fill="#C9935F" /><line x1="0" y1="0" x2="0" y2="-22" stroke="#8E5E37" strokeWidth="2" /><path d="M1 -21 L14 -4 H1Z" fill="#fff" /></g>
+      </svg>
 
       <Island id="cafe" x={92} y={318} label="Maple Café" c="#F29A4A" d="#D0782C" onClick={() => onPlace('cafe')} />
       <Island id="forest" x={300} y={262} label="속삭이는 숲" c="#A4744A" d="#80562F" top="#9BD488" onClick={() => onPlace('forest')} />
@@ -1069,14 +1011,14 @@ function Village({ coins, addCoins, addVocab, toast }) {
     <div className="absolute inset-0">
       <VillageMap onPlace={onPlace} onResident={setChat} />
       {/* HUD */}
-      <div className="absolute left-3 top-[52px] z-10 flex flex-col items-start gap-2.5">
+      <div className="absolute left-3 top-[calc(var(--top)+6px)] z-10 flex flex-col items-start gap-2.5">
         <div className="flex gap-2">
           <span className={hudChip}><span className="relative"><span className="block rounded-full ring-2 ring-[#F2CC72]"><Avatar id="me" size={30} /></span><span className="absolute -bottom-1 -right-1.5 rounded-full bg-[#E8907F] border-2 border-white text-white text-[8px] font-black px-1 leading-[11px]">Lv</span></span>14</span>
           <span className={hudChip}><CoinIcon s={22} /><span className="tabular-nums">{coins.toLocaleString()}</span></span>
         </div>
         <span className={hudChip}><span className="w-7 h-7 rounded-full bg-[#FBEFCF] grid place-items-center"><SunIcon /></span>맑음 18° · {timeStr}</span>
       </div>
-      <div className="absolute right-3 top-[52px] z-10 flex flex-col gap-3">
+      <div className="absolute right-3 top-[calc(var(--top)+6px)] z-10 flex flex-col gap-3">
         <button onClick={() => { setMail(true); setUnread(false); }} className={hudBtn} aria-label="우체통">
           <MailboxIcon />
           {unread && <Acorn size={24} className="absolute -left-3 -bottom-1 bob" />}
@@ -1232,7 +1174,7 @@ function FishingModal({ onClose, addVocab, addCoins, toast }) {
 
   return (<P>
     <div className="absolute inset-0 z-50 pointer-events-auto flex flex-col fade-in" style={{ background: 'linear-gradient(180deg,#FFF1D6 0%,#F8E2BC 36%,#A8D2CE 36%,#8CC1BB 100%)' }}>
-      <div className="pt-12 px-4 flex items-center justify-between relative z-10">
+      <div className="pt-[calc(var(--top)+2px)] px-4 flex items-center justify-between relative z-10">
         <button onClick={onClose} className="w-10 h-10 rounded-full bg-white/85 grid place-items-center shadow"><X size={18} className="text-bark-700" /></button>
         <div className="rounded-full bg-white/85 px-3 py-1.5 text-[12.5px] font-extrabold text-bark-700 shadow">🎣 윌로우 강가 · 오늘 {log}마리</div>
         <span className="w-10" />
@@ -1580,7 +1522,7 @@ function OcrModal({ onClose, addMany }) {
   const n = sel.filter(Boolean).length;
   return (<P>
     <div className="absolute inset-0 z-50 pointer-events-auto bg-cream flex flex-col fade-in">
-      <div className="pt-12 px-5 pb-3 flex items-center justify-between">
+      <div className="pt-[calc(var(--top)+2px)] px-5 pb-3 flex items-center justify-between">
         <button onClick={onClose} className="w-10 h-10 rounded-full bg-white grid place-items-center card3d"><X size={18} className="text-bark-700" /></button>
         <span className="text-[15px] font-extrabold text-bark-700">사진으로 단어 등록</span><span className="w-10" />
       </div>
@@ -1656,7 +1598,7 @@ function FlashModal({ deck, onClose, mark }) {
   const w = deck[i];
   return (<P>
     <div className="absolute inset-0 z-50 pointer-events-auto flex flex-col fade-in" style={{ background: 'linear-gradient(180deg,#55705E,#435A4B)' }}>
-      <div className="pt-12 px-5 flex items-center justify-between text-white">
+      <div className="pt-[calc(var(--top)+2px)] px-5 flex items-center justify-between text-white">
         <button onClick={onClose} className="w-10 h-10 rounded-full bg-white/10 grid place-items-center"><X size={18} /></button>
         <span className="text-[14px] font-extrabold flex items-center gap-1.5"><Zap size={15} className="text-honey" />깜빡이 복습</span>
         <span className="text-[13px] font-extrabold tabular-nums w-10 text-right">{Math.min(i + 1, deck.length)}/{deck.length}</span>
@@ -1894,14 +1836,14 @@ const INIT_STAMPS = [
 ];
 
 function App() {
-  const scale = useFit();
+  const { s: scale, mobile, H } = useFit();
   const now = useClock();
   const [tab, setTab] = useState(() => { const h = location.hash.slice(1); return TABS.some((t) => t.id === h) ? h : 'village'; });
   const [coins, setCoins] = useState(1240);
   const [vocab, setVocab] = useState(INIT_VOCAB);
   const [stamps, setStamps] = useState(INIT_STAMPS);
   const [iv, setIv] = useState(false);
-  const [outfit, setOutfit] = useState('hamster');
+  const [outfit, setOutfit] = useState('sit');
   const [dark, setDark] = useState(false);
   const [t, setT] = useState(null);
   const scroller = useRef(null);
@@ -1920,23 +1862,25 @@ function App() {
   return (
     <OutfitCtx.Provider value={outfit}>
     <GlobalStyle />
-    <div className="min-h-screen w-full flex flex-col items-center justify-center py-3" >
-      <div style={{ width: 390 * scale, height: 844 * scale }}>
-        <div className="relative w-[390px] h-[844px] origin-top-left" style={{ transform: `scale(${scale})` }}>
-          <div className="absolute inset-0 rounded-[56px] bg-[#2B2622] shadow-[0_40px_80px_-30px_rgba(46,38,32,.6)]" />
-          <div className="absolute inset-[10px] rounded-[47px] overflow-hidden bg-cream paper font-app">
-            {/* status bar */}
-            <div className="absolute inset-x-0 top-0 h-[46px] z-[60] flex items-center justify-between px-7 pointer-events-none">
+    <div className={mobile ? 'fixed inset-0 overflow-hidden bg-cream' : 'min-h-screen w-full flex flex-col items-center justify-center py-3'}>
+      <div style={{ width: 390 * scale, height: H * scale }}>
+        <div className="relative w-[390px] origin-top-left" style={{ height: H, transform: `scale(${scale})`,
+          '--top': mobile ? `calc(env(safe-area-inset-top) / ${scale} + 8px)` : '46px',
+          '--bot': mobile ? `calc(env(safe-area-inset-bottom) / ${scale} + 4px)` : '18px' }}>
+          {!mobile && <div className="absolute inset-0 rounded-[56px] bg-[#2B2622] shadow-[0_40px_80px_-30px_rgba(46,38,32,.6)]" />}
+          <div className={`absolute overflow-hidden bg-cream paper font-app ${mobile ? 'inset-0' : 'inset-[10px] rounded-[47px]'}`}>
+            {/* status bar (desktop preview only — a phone shows its own) */}
+            {!mobile && <div className="absolute inset-x-0 top-0 h-[46px] z-[60] flex items-center justify-between px-7 pointer-events-none">
               <span className={`text-[14px] font-extrabold ${dark ? 'text-white' : 'text-bark-900'}`}>{clock}</span>
               <span className="absolute left-1/2 -translate-x-1/2 top-[10px] w-[112px] h-[30px] rounded-full bg-black" />
               <span className={`flex items-center gap-1 ${dark ? 'text-white' : 'text-bark-900'}`}>
                 <span className="flex items-end gap-[2px]">{[5, 7, 9, 11].map((h) => <span key={h} className="w-[3px] rounded-sm bg-current" style={{ height: h }} />)}</span>
                 <span className="ml-1 w-[24px] h-[12px] rounded-[4px] border-[1.5px] border-current p-[1.5px]"><span className="block h-full w-[70%] rounded-[2px] bg-current" /></span>
               </span>
-            </div>
+            </div>}
 
-            {tab === 'village' && <div className="absolute inset-x-0 top-0 bottom-[70px]"><Village coins={coins} addCoins={addCoins} addVocab={addVocab} toast={toast} /></div>}
-            <div ref={scroller} className={`absolute inset-x-0 top-[46px] bottom-[88px] overflow-y-auto no-bar ${tab === 'village' ? 'hidden' : ''}`}>
+            {tab === 'village' && <div className="absolute inset-x-0 top-0 bottom-[calc(52px+var(--bot))]"><Village coins={coins} addCoins={addCoins} addVocab={addVocab} toast={toast} /></div>}
+            <div ref={scroller} className={`absolute inset-x-0 top-[var(--top)] bottom-[calc(70px+var(--bot))] overflow-y-auto no-bar ${tab === 'village' ? 'hidden' : ''}`}>
               {tab === 'room' && <MyRoom openInterview={() => setIv(true)} coins={coins} addCoins={addCoins} toast={toast} outfit={outfit} setOutfit={setOutfit} />}
               {tab === 'downtown' && <Downtown onApprove={onApprove} toast={toast} />}
               {tab === 'vocab' && <Vocab vocab={vocab} setVocab={setVocab} toast={toast} />}
@@ -1944,7 +1888,7 @@ function App() {
             </div>
 
             {/* tab bar */}
-            <nav className="absolute inset-x-0 bottom-0 h-[88px] z-30 rounded-t-[22px] bg-[#78945A] flex px-1 pt-1.5 shadow-[inset_0_3px_0_rgba(255,255,255,.22),0_-6px_18px_-8px_rgba(20,80,70,.55)]">
+            <nav className="absolute inset-x-0 bottom-0 h-[calc(70px+var(--bot))] z-30 rounded-t-[22px] bg-[#78945A] flex px-1 pt-1.5 shadow-[inset_0_3px_0_rgba(255,255,255,.22),0_-6px_18px_-8px_rgba(20,80,70,.55)]">
               {TABS.map(({ id, l, I }) => {
                 const on = tab === id;
                 return (
@@ -1954,12 +1898,12 @@ function App() {
                   </button>
                 );
               })}
-              <span className="absolute bottom-[6px] left-1/2 -translate-x-1/2 w-[120px] h-[4px] rounded-full bg-white/80" />
+              {!mobile && <span className="absolute bottom-[6px] left-1/2 -translate-x-1/2 w-[120px] h-[4px] rounded-full bg-white/80" />}
             </nav>
 
             <div id="modal-root" className="absolute inset-0 z-50 pointer-events-none" />
             {iv && <InterviewModal onClose={() => { setIv(false); setDark(false); }} setDark={setDark} />}
-            {t && <div className="absolute left-4 right-4 top-[54px] z-[70] rounded-2xl bg-bark-700/95 text-cream px-4 py-3 text-[13px] font-bold shadow-xl toast-in">{t}</div>}
+            {t && <div className="absolute left-4 right-4 top-[calc(var(--top)+8px)] z-[70] rounded-2xl bg-bark-700/95 text-cream px-4 py-3 text-[13px] font-bold shadow-xl toast-in">{t}</div>}
           </div>
         </div>
       </div>
@@ -1969,4 +1913,3 @@ function App() {
 }
 
 export default App;
-// 독립 실행 시: createRoot(document.getElementById('root')).render(<App />);
