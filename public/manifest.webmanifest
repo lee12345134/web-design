@@ -1,13 +1,13 @@
 {
   "name": "Cozy English Village",
-  "short_name": "코지 빌리지",
-  "description": "숲속 고양이 마을에서 영어를 배우는 앱",
-  "lang": "ko",
+  "short_name": "Cozy Village",
+  "description": "Learn English in a forest village of cats",
+  "lang": "en",
   "start_url": "./#village",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FBF6EC",
+  "background_color": "#141211",
   "theme_color": "#78945A",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
